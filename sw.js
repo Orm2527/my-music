@@ -8,7 +8,7 @@
  * Those requests are passed straight through to the network.
  */
 
-const CACHE_NAME = 'lingorm-music-v1';
+const CACHE_NAME = 'lingorm-music-v2';
 const CORE_FILES = [
   './',
   './index.html',
