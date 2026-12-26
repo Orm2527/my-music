@@ -4,17 +4,29 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>LingOrm Music Archive</title>
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#2e1065">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="LingOrm Music">
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         body {
-            background-color: #2e1065; /* 背景圖載入前／失敗時的底色 */
-            background-image: url('1127.jpg?v=20251225');
+            background-color: #2e1065;
+            background-image: url('1127.jpg?v=20251226');
             background-size: cover;
-            background-position: center;
+            background-position: 54% top;
             background-attachment: fixed;
         }
         :focus-visible { outline: 2px solid #d8b4fe; outline-offset: 2px; }
         .player-pad { padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+        @media (orientation: landscape) and (min-width: 768px) {
+            body {
+                background-image: url('1127-wide.jpg?v=20251226');
+                background-position: left top;
+            }
+        }
         @media (prefers-reduced-motion: reduce) {
             * { transition: none !important; transform: none !important; }
         }
@@ -25,18 +37,12 @@
     <main class="max-w-md md:max-w-lg lg:max-w-xl mx-auto md:ml-auto md:mr-12 w-full p-4">
         <h1 class="text-3xl font-bold text-purple-300 mb-1">LingOrm Music Archive</h1>
         <p class="text-sm text-white mb-4">LingOrm音樂收藏庫 感謝dek_duu_sha提供音檔</p>
-
-        <!-- 分類 -->
         <div id="categoryTabs" class="flex flex-wrap gap-2 mb-4" role="tablist" aria-label="歌曲分類"></div>
-
-        <!-- 搜尋（捲動時固定在上方） -->
         <div class="sticky top-0 z-10 -mx-4 px-4 pt-2 pb-3">
             <input type="search" id="searchInput" placeholder="搜尋歌曲、歌手..." aria-label="搜尋歌曲或歌手"
                 class="w-full p-3 rounded-xl border border-purple-200/50 bg-white/60 shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-400 placeholder-gray-600">
             <p id="resultCount" class="text-xs text-purple-100 mt-2 px-1"></p>
         </div>
-
-        <!-- 歌曲清單 -->
         <ul id="songList" class="flex flex-col gap-3 mt-3 mb-44"></ul>
     </main>
 
@@ -51,13 +57,11 @@
                     <span id="duration">0:00</span>
                 </div>
             </div>
-
             <div class="flex flex-col md:flex-row items-center justify-between gap-3">
                 <div class="w-full md:w-auto text-center md:text-left min-w-0">
                     <div id="playerTitle" class="font-bold text-sm truncate md:max-w-xs">歌曲名稱</div>
                     <div id="playerArtist" class="text-xs text-purple-200 truncate md:max-w-xs">歌手</div>
                 </div>
-
                 <div class="flex items-center gap-2">
                     <button id="shuffleBtn" aria-pressed="false" title="隨機播放"
                         class="bg-purple-700/70 hover:bg-purple-600 px-3 py-2 rounded-lg text-sm transition">🔀</button>
@@ -67,7 +71,6 @@
                     <button id="repeatBtn" title="循環模式：清單循環"
                         class="bg-purple-700/70 hover:bg-purple-600 px-3 py-2 rounded-lg text-sm transition">🔁</button>
                 </div>
-
                 <div class="hidden md:flex items-center gap-2 text-xs text-purple-200">
                     <span aria-hidden="true">🔊</span>
                     <input type="range" id="volumeBar" min="0" max="1" step="0.05" value="0.3" aria-label="音量"
@@ -75,7 +78,7 @@
                 </div>
             </div>
         </div>
-        <audio id="audioElement" preload="metadata"></audio>
+        <audio id="audioElement" preload="auto"></audio>
     </div>
 
     <script>
@@ -142,9 +145,9 @@
         const ALL = '全部';
         const categories = [ALL, ...new Set(songs.map(s => s.category))];
         let currentCategory = ALL;
-        let currentSongIndex = -1;       // -1 = 尚未播放
+        let currentSongIndex = -1;
         let isShuffle = false;
-        let repeatMode = 'all';          // 'all' | 'one' | 'off'
+        let repeatMode = 'all';
         let isSeeking = false;
         const REPEAT_LABEL = { all: ['🔁', '循環模式：清單循環'], one: ['🔂', '循環模式：單曲循環'], off: ['➡️', '循環模式：不循環'] };
 
@@ -157,7 +160,6 @@
         audio.volume = savedVolume;
         volumeBar.value = savedVolume;
 
-        // ---------- 目前篩選結果（上一首／下一首都依此順序） ----------
         function getFilteredIndexes() {
             const keyword = searchInput.value.trim().toLowerCase();
             const result = [];
@@ -171,7 +173,6 @@
             return result;
         }
 
-        // ---------- 分類按鈕 ----------
         function renderCategories() {
             categoryTabsEl.innerHTML = '';
             categories.forEach(cat => {
@@ -194,12 +195,10 @@
             });
         }
 
-        // ---------- 歌曲列表（用 textContent 建立，避免特殊字元破壞版面） ----------
         function renderSongs() {
             songListEl.innerHTML = '';
             const indexes = getFilteredIndexes();
             resultCount.textContent = `共 ${indexes.length} 首`;
-
             if (indexes.length === 0) {
                 const empty = document.createElement('li');
                 empty.className = "text-center py-8 text-white font-medium bg-purple-950/40 backdrop-blur-sm rounded-xl";
@@ -207,12 +206,10 @@
                 songListEl.appendChild(empty);
                 return;
             }
-
             const playing = !audio.paused;
             indexes.forEach(i => {
                 const song = songs[i];
                 const isCurrent = i === currentSongIndex;
-
                 const li = document.createElement('li');
                 const card = document.createElement('button');
                 card.type = 'button';
@@ -221,32 +218,24 @@
                         ? "bg-white-900/70 shadow-md border-2 border-purple-300"
                         : "bg-white-950/45 hover:bg-purple-900/55 shadow-sm border-2 border-transparent");
                 if (isCurrent) card.setAttribute('aria-current', 'true');
-
                 const row = document.createElement('div');
                 row.className = "flex items-center justify-between gap-3 px-2";
-
                 const info = document.createElement('div');
                 info.className = "overflow-hidden flex-1";
-
                 const tag = document.createElement('span');
                 tag.className = "inline-block text-[10px] bg-purple-200/80 text-purple-900 px-2 py-0.5 rounded font-bold mb-1";
                 tag.textContent = song.category;
-
                 const h3 = document.createElement('h3');
                 h3.className = "font-bold text-white truncate text-base";
                 h3.textContent = song.title;
                 h3.title = song.title;
-
                 const p = document.createElement('p');
                 p.className = "text-xs text-purple-100 truncate";
                 p.textContent = song.artist;
-
                 info.append(tag, h3, p);
-
                 const badge = document.createElement('span');
                 badge.className = "bg-purple-200/80 text-purple-950 px-4 py-2 rounded-lg text-xs font-bold shrink-0 shadow-sm";
                 badge.textContent = isCurrent ? (playing ? '♪ PLAYING' : '⏸ PAUSED') : 'PLAY';
-
                 row.append(info, badge);
                 card.appendChild(row);
                 card.onclick = () => (isCurrent ? togglePlay() : playSong(i));
@@ -260,6 +249,35 @@
             playBtn.textContent = audio.paused ? '▶ 播放' : '⏸ 暫停';
         }
 
+        // 背景播放修復：同步鎖屏進度（Media Session Position State）
+        function updatePositionState() {
+            if (!('mediaSession' in navigator) || !navigator.mediaSession.setPositionState) return;
+            if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+            try {
+                navigator.mediaSession.setPositionState({
+                    duration: audio.duration,
+                    playbackRate: audio.playbackRate || 1,
+                    position: Math.min(Math.max(0, audio.currentTime || 0), audio.duration)
+                });
+            } catch (e) {}
+        }
+
+        // 背景播放修復：用另一個隱藏 Audio 預載下一首，鎖屏換歌不用等網路
+        const preloadAudio = new Audio();
+        preloadAudio.preload = 'auto';
+        function preloadNextSong() {
+            try {
+                if (isShuffle || repeatMode === 'one') return;
+                const idx = pickNext(1, false);
+                if (idx === null || idx === currentSongIndex) return;
+                const nextUrl = new URL(songs[idx].url, location.href).href;
+                if (preloadAudio.src !== nextUrl) {
+                    preloadAudio.src = songs[idx].url;
+                    preloadAudio.load();
+                }
+            } catch (e) {}
+        }
+
         function playSong(index) {
             currentSongIndex = index;
             const song = songs[index];
@@ -271,23 +289,26 @@
             durationEl.textContent = '0:00';
             playerBar.classList.remove('hidden');
             document.title = `${song.title} · LingOrm Music Archive`;
-
             audio.play().catch(err => {
-                // 瀏覽器擋自動播放或檔案找不到時，不要讓畫面卡在錯誤狀態
                 if (err.name !== 'AbortError') console.warn('播放失敗：', song.url, err);
                 setPlayLabel();
                 renderSongs();
             });
             setPlayLabel();
             renderSongs();
-
             if ('mediaSession' in navigator) {
                 navigator.mediaSession.metadata = new MediaMetadata({
                     title: song.title,
                     artist: song.artist,
-                    album: "LingOrm Music Archive"
+                    album: "LingOrm Music Archive",
+                    artwork: [
+                        { src: '1127.jpg', sizes: '512x512', type: 'image/jpeg' },
+                        { src: '1127.jpg', sizes: '192x192', type: 'image/jpeg' },
+                        { src: '1127.jpg', sizes: '96x96', type: 'image/jpeg' }
+                    ]
                 });
             }
+            preloadNextSong();
         }
 
         function togglePlay() {
@@ -300,22 +321,19 @@
             else audio.pause();
         }
 
-        // 取得下一首／上一首的索引：依「目前篩選結果」順序，而不是整個歌單
         function pickNext(step, auto = false) {
             const list = getFilteredIndexes();
             if (!list.length) return null;
             const pos = list.indexOf(currentSongIndex);
-
             if (isShuffle && list.length > 1) {
                 let r;
                 do { r = list[Math.floor(Math.random() * list.length)]; } while (r === currentSongIndex);
                 return r;
             }
             if (pos === -1) return list[0];
-
             const nextPos = pos + step;
             if (nextPos >= list.length || nextPos < 0) {
-                if (auto && repeatMode === 'off') return null;   // 自然播完最後一首就停
+                if (auto && repeatMode === 'off') return null;
                 return list[(nextPos + list.length) % list.length];
             }
             return list[nextPos];
@@ -327,7 +345,6 @@
             playSong(i);
         }
         function prevSong() {
-            // 播放超過 3 秒時，「上一首」先回到歌曲開頭（和一般播放器一致）
             if (audio.currentTime > 3) { audio.currentTime = 0; return; }
             const i = pickNext(-1);
             if (i !== null) playSong(i);
@@ -353,17 +370,14 @@
             repeatBtn.setAttribute('aria-label', label);
         });
 
-        audio.addEventListener('play', () => { setPlayLabel(); renderSongs();
+        audio.addEventListener('play', () => { setPlayLabel(); renderSongs(); updatePositionState();
             if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; });
-        audio.addEventListener('pause', () => { setPlayLabel(); renderSongs();
+        audio.addEventListener('pause', () => { setPlayLabel(); renderSongs(); updatePositionState();
             if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; });
-
         audio.addEventListener('ended', () => {
             if (repeatMode === 'one') { audio.currentTime = 0; audio.play().catch(() => {}); }
             else nextSong(true);
         });
-
-        // 檔案載入失敗（檔名打錯、檔案不存在）→ 提示並跳下一首，避免卡住
         audio.addEventListener('error', () => {
             if (currentSongIndex === -1) return;
             playerArtist.textContent = '⚠ 這首無法播放，已自動跳過';
@@ -382,12 +396,15 @@
                 durationEl.textContent = formatTime(audio.duration);
                 progressBar.max = audio.duration;
             }
+            updatePositionState();
         });
-
         audio.addEventListener('timeupdate', () => {
             currentTimeEl.textContent = formatTime(audio.currentTime);
-            if (!isSeeking) progressBar.value = audio.currentTime;   // 拖曳時不要被進度更新搶回去
+            if (!isSeeking) progressBar.value = audio.currentTime;
+            updatePositionState();
         });
+        audio.addEventListener('seeked', updatePositionState);
+        audio.addEventListener('ratechange', updatePositionState);
 
         progressBar.addEventListener('input', () => {
             isSeeking = true;
@@ -396,6 +413,7 @@
         progressBar.addEventListener('change', () => {
             audio.currentTime = progressBar.value;
             isSeeking = false;
+            updatePositionState();
         });
 
         volumeBar.addEventListener('input', () => {
@@ -403,14 +421,12 @@
             try { localStorage.setItem('volume', volumeBar.value); } catch (e) {}
         });
 
-        // 搜尋：輸入停頓 150ms 後才重新整理列表
         let searchTimer;
         searchInput.addEventListener('input', () => {
             clearTimeout(searchTimer);
             searchTimer = setTimeout(renderSongs, 150);
         });
 
-        // 鍵盤：空白鍵播放／暫停、←→ 快退快進 5 秒（在輸入框打字時不觸發）
         document.addEventListener('keydown', e => {
             const tag = document.activeElement && document.activeElement.tagName;
             if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
@@ -426,9 +442,36 @@
                 pause: togglePlay,
                 previoustrack: prevSong,
                 nexttrack: () => nextSong(false),
+                // 背景播放修復：補上快轉／倒轉／指定位置／停止，鎖屏控制才完整
+                seekbackward: (details) => {
+                    audio.currentTime = Math.max(0, audio.currentTime - (details.seekOffset || 10));
+                    updatePositionState();
+                },
+                seekforward: (details) => {
+                    const max = Number.isFinite(audio.duration) ? audio.duration : audio.currentTime + (details.seekOffset || 10);
+                    audio.currentTime = Math.min(max, audio.currentTime + (details.seekOffset || 10));
+                    updatePositionState();
+                },
+                seekto: (details) => {
+                    if (details.seekTime != null) {
+                        if (details.fastSeek && ('fastSeek' in audio)) audio.fastSeek(details.seekTime);
+                        else audio.currentTime = details.seekTime;
+                    }
+                    updatePositionState();
+                },
+                stop: () => { audio.pause(); }
             };
             Object.entries(handlers).forEach(([action, fn]) => {
                 try { navigator.mediaSession.setActionHandler(action, fn); } catch (e) {}
+            });
+        }
+
+        // 背景播放修復：註冊 Service Worker（PWA 快取，需 https，GitHub Pages 符合）
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(err => {
+                    console.log('SW register failed', err);
+                });
             });
         }
 

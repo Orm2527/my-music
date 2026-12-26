@@ -8,12 +8,13 @@
  * Those requests are passed straight through to the network.
  */
 
-const CACHE_NAME = 'lingorm-music-v2';
+const CACHE_NAME = 'lingorm-music-v3';
 const CORE_FILES = [
   './',
   './index.html',
   './manifest.json',
-  './1127.jpg'
+  './1127.jpg',
+  './1127-wide.jpg'
 ];
 
 self.addEventListener('install', (event) => {
